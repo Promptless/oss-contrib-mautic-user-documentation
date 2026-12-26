@@ -106,14 +106,21 @@ The ``mautic:campaigns:resume-stuck`` command performs the following actions:
 * Identifies Contacts with new Events added after execution of parent Events
 * Resumes execution for these Contacts to allow continuation through the Campaign workflow
 * Ignores Contacts manually removed from the Campaign
-* Skips pending scheduled Events
+* Skips scheduled Events that aren't due yet
+* Unlocks scheduled Events that a stopped ``mautic:campaigns:trigger`` run left locked, so the next ``mautic:campaigns:trigger`` run executes them
 * Excludes decision Events because decision Events require Contact interaction
+
+The ``mautic:campaigns:trigger`` command locks scheduled Events while it executes them. If the process stops before it finishes, for example because the server kills it, the Events stay locked and later runs skip them. The ``mautic:campaigns:resume-stuck`` command unlocks only Events that were due more than an hour ago, because a run that's still in progress might be executing more recent ones.
+
+.. warning::
+
+   The next ``mautic:campaigns:trigger`` run executes the unlocked Events from the start, including for Contacts that the stopped run already reached. For example, those Contacts might receive the same Email twice. Run the command with ``--dry-run`` first to see how many locked Events it finds.
 
 Command parameters
 ~~~~~~~~~~~~~~~~~~
 
 * ``<campaign-id>`` - **required**: the ID of the Campaign to process.
-* ``--dry-run``: finds stuck Contacts and next Events without actual execution. Useful for previewing command results.
+* ``--dry-run``: finds stuck Contacts and next Events without actual execution, and counts locked scheduled Events without unlocking them. Useful for previewing command results.
 * ``--batch-limit=X`` or ``-l X``: sets the batch size of Contacts to process per round. Defaults to 100.
 * ``--min-contact-id=X``: processes only Contacts with ID greater than or equal to this value.
 * ``--max-contact-id=X``: processes only Contacts with ID less than or equal to this value.
